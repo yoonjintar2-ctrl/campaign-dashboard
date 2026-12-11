@@ -4174,6 +4174,7 @@ table.sheet td.calc{background:var(--acc-soft2);color:var(--ink2);text-align:cen
 .dwrows{display:flex;flex-direction:column;gap:12px;min-width:0}
 .infh .infmapseg{margin-left:auto;max-width:170px}
 .dwrow{display:grid;grid-template-columns:minmax(90px,170px) minmax(0,1fr) 112px;gap:12px;align-items:center}
+.dwrow.nor{grid-template-columns:minmax(90px,170px) minmax(0,1fr)}
 .dwl{min-width:0;display:flex;flex-direction:column;line-height:1.25}
 .dwl b{font-size:12.5px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dwl span{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -4209,6 +4210,7 @@ table.sheet td.calc{background:var(--acc-soft2);color:var(--ink2);text-align:cen
 .infgrid.ld3{grid-template-columns:minmax(0,.95fr) minmax(0,.8fr) minmax(0,1.25fr)}
 @media (min-width:1361px){
   .infgrid.ld3 .dwrow{grid-template-columns:minmax(72px,124px) minmax(0,1fr) 74px;gap:10px}
+  .infgrid.ld3 .dwrow.nor{grid-template-columns:minmax(72px,124px) minmax(0,1fr)}
   .infgrid.ld3 .dwgrp{grid-template-columns:88px minmax(0,1fr);gap:0 8px}}
 @media (max-width:1360px){.infgrid.ld3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.infgrid.ld3>.infdwc{grid-column:1/-1}}
 .infgrid>.infcell>#infLand{flex:1;display:flex;flex-direction:column}

@@ -543,10 +543,10 @@ function infDwell(host,rows0){
   if(!rows.length){host.innerHTML=`<div class="hint infempty">${L('체류시간 구간 데이터가 없습니다.','No time-on-site data.')}</div>`;return;}
   const rowHTML=(g,i)=>{const n=dwSum(g.b);
       const segs=INF_BANDS.map((x,bi)=>({bi,v:x.ks.reduce((s,k)=>s+(+g.b[k]||0),0)})).filter(s=>s.v>0);
-      return `<div class="dwrow" data-i="${i}">
+      return `<div class="dwrow${INF_NOAVG?' nor':''}" data-i="${i}">
         <div class="dwl"><b title="${esc(infName(g))}">${esc(g.lab)}</b>${g.sub?`<span>${esc(g.sub)}</span>`:''}</div>
         <div class="dwbar">${segs.map(s=>`<i style="flex:${s.v} 1 0;--op:${INF_BAND_OP[s.bi]}"${s.bi>=2?` class="dk${s.bi>=3?' hi':''}"`:''} data-b="${s.bi}" data-v="${s.v}"><em>${pct(s.v/n,0)}</em></i>`).join('')}</div>
-        <div class="dwr"><b class="mono">${INF_NOAVG?`<i class="avgk">${L('1분+','1m+')}</i>${pct(infLong(g.b),1)}`:`<i class="avgk">${L('평균','avg')}</i>${fmtDur(dwAvg(g.b))}`}</b><span>${L(`방문 ${fmt(n)}`,`${fmt(n)} visits`)}</span></div></div>`;};
+        ${INF_NOAVG?'':`<div class="dwr"><b class="mono"><i class="avgk">${L('평균','avg')}</i>${fmtDur(dwAvg(g.b))}</b><span>${L(`방문 ${fmt(n)}`,`${fmt(n)} visits`)}</span></div>`}</div>`;};
   /* 구분으로 나눴으면 유입 흐름처럼 — 왼쪽에 구분 이름 + 그 구분의 매체들을 감싸는 괄호 (v103) */
   if(sg){const grp=[];rows.forEach((g,i)=>{const l=grp[grp.length-1];if(l&&l.s===g.seg)l.idx.push(i);else grp.push({s:g.seg,idx:[i]});});
     host.innerHTML=`<div class="infdw sg">${grp.map(x=>`<div class="dwgrp"><div class="dwsegc"><b>${esc(infSegLab(x.s))}</b></div>
@@ -591,7 +591,7 @@ function infLandDwell(host,rows0){
       <div class="ldname"><b title="${esc(g.lab)}">${esc(g.lab)}</b></div>
       <div class="ldbar">${segs.map(s=>{const p=s.v/n;
         return `<i style="flex:${s.v} 1 0;--op:${INF_BAND_OP[s.bi]}"${s.bi>=2?` class="dk${s.bi>=3?' hi':''}"`:''} data-b="${s.bi}" data-v="${s.v}">${p>=.09?`<em>${pct(p,0)}</em>`:''}</i>`;}).join('')}</div>
-      <div class="ldavg">${INF_NOAVG?`<i class="avgk">${L('1분 이상','1m+')}</i><b class="mono">${pct(infLong(g.b),1)}</b>`:`<i class="avgk">${L('평균 체류','avg time')}</i><b class="mono">${many?esc(fmtDur(dwAvg(g.b))).replace(/ /g,'<br>'):esc(fmtDur(dwAvg(g.b)))}</b>`}<span>${many?fmt(n):L(`방문 ${fmt(n)}`,`${fmt(n)} visits`)}</span></div></div>`;};
+      <div class="ldavg">${INF_NOAVG?'':`<i class="avgk">${L('평균 체류','avg time')}</i><b class="mono">${many?esc(fmtDur(dwAvg(g.b))).replace(/ /g,'<br>'):esc(fmtDur(dwAvg(g.b)))}</b>`}<span>${many?fmt(n):L(`방문 ${fmt(n)}`,`${fmt(n)} visits`)}</span></div></div>`;};
   /* 아래 범례 (v129) — 기둥 위(짧게 머문 방문) → 아래(오래 머문 방문) 순서 그대로 */
   host.innerHTML=`<div class="infld${many?' many':''}"><div class="ldcols">${rows.map(col).join('')}</div></div>`
     +infBandLegend();
