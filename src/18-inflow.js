@@ -245,16 +245,24 @@ function infFlowLayout(M,v,W,HM){
   /* 기둥 하나 — 값 비중대로 쌓는다. 구분이 바뀌는 자리는 틈을 넓혀 묶음이 보이게 */
   const gapsOf=vals=>{const vis=vals.map((x,i)=>x>0?i:-1).filter(i=>i>=0);
     return {vis,gap:vis.map((i,p)=>p===0?0:(M.useSeg&&segOf(i)!==segOf(vis[p-1])?SGG:SG))};};
+  /* v225 — 작은 마디가 몰려 이름표가 자기 마디에서 멀리 밀려나던 문제: 마디 사이에 이름표 한 칸(PITCH)만큼은
+     벌려 두고(띠는 마디 위치를 그대로 따라간다), 그만큼 길어지면 배율을 줄여 칸 안에 맞춘다 → 이름표가 늘 마디 옆에 */
+  const PITCH=28;
   const column=(vals,k0)=>{const {vis,gap}=gapsOf(vals),gs=gap.reduce((a,b)=>a+b,0);
-    const tot=vals.reduce((a,x)=>a+x,0)||1,k=k0||(HM-gs)/tot;
-    const full=vis.reduce((a,i)=>a+Math.max(vals[i]*k,1),0)+gs;
-    let y=TOP+Math.max(0,(HM-full)/2);
-    const N=vals.map(()=>({y:0,h:0,used:0}));
-    vis.forEach((i,p)=>{y+=gap[p];const h=Math.max(vals[i]*k,1);N[i]={y,h,used:0};y+=h;});
-    return {N,k};};
+    const tot=vals.reduce((a,x)=>a+x,0)||1;let k=k0||(HM-gs)/tot;
+    const place=k=>{let y=0,pc=null;const N=vals.map(()=>({y:0,h:0,used:0}));
+      vis.forEach((i,p)=>{y+=gap[p];const h=Math.max(vals[i]*k,1);
+        if(pc!=null&&y+h/2<pc+PITCH)y=pc+PITCH-h/2;
+        N[i]={y,h,used:0};pc=y+h/2;y+=h;});
+      return {N,full:y};};
+    let r=place(k);
+    for(let t=0;t<40&&r.full>HM;t++){k*=.93;r=place(k);}
+    const off=TOP+Math.max(0,(HM-r.full)/2);
+    r.N.forEach(n=>{if(n.h)n.y+=off;});
+    return {N:r.N,k};};
   /* 매체 이름표 자리 — 마디 가운데에서 시작해 겹치지 않게 벌린다 (이름표 · 구분 괄호가 같이 쓴다) */
   const labelYs=N=>{const idx=N.map((n,i)=>n.h?i:-1).filter(i=>i>=0);
-    const sp=spread(idx.map(i=>N[i].y+N[i].h/2),30,TOP+6,TOP+HM-10);const ly=[];idx.forEach((i,j)=>ly[i]=sp[j]);return ly;};
+    const sp=spread(idx.map(i=>N[i].y+N[i].h/2),PITCH-1,TOP+6,TOP+HM-10);const ly=[];idx.forEach((i,j)=>ly[i]=sp[j]);return ly;};
   /* 매체 이름표 — 기둥 왼쪽(오른쪽 끝 맞춤), 벌어진 만큼 짧은 선 */
   const rowLabels=(N,x,valTxt,ly)=>{const cs=N.map(n=>n.y+n.h/2);let s='';
     rows.forEach((g,i)=>{const y=ly[i];if(!N[i].h)return;
@@ -307,8 +315,8 @@ function infFlowLayout(M,v,W,HM){
   const RG=16,xL=LW,xR=W-RW-NW;
   const {gap}=gapsOf(rows.map(M.iwvOf)),gs=gap.reduce((a,b)=>a+b,0);
   /* 양쪽 기둥 같은 배율 — 틈이 더 많은 쪽에 맞춘다 */
-  const k=(HM-Math.max(gs,RG*Math.max(R.length-1,0))-R.length*2)/(M.TV||1);
-  const {N}=column(rows.map(M.iwvOf),k);
+  const k0=(HM-Math.max(gs,RG*Math.max(R.length-1,0))-R.length*2)/(M.TV||1);
+  const {N,k}=column(rows.map(M.iwvOf),k0);
   const rH=rv.reduce((s,x)=>s+Math.max(x*k,2),0)+RG*Math.max(R.length-1,0);
   let ry=TOP+Math.max(0,(HM-rH)/2);const RN=rv.map(x=>{const h=Math.max(x*k,2);const o={y:ry,h,used:0};ry+=h+RG;return o;});
   rows.forEach((g,i)=>{const n=N[i];if(!n.h)return;const col=infColor(g);
