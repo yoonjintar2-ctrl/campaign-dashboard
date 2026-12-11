@@ -591,7 +591,7 @@ const TU_INS={
     const md=tuInfModel(),A=md&&md.A;
     const rows=md?md.rows.filter(g=>(+g.b.iwv||0)>=(typeof INF_MIN!=='undefined'?INF_MIN:10)&&g.key!=='__etc'):[];
     const by=(fn,low)=>{let b=null;rows.forEach(g=>{const v=fn(g.b);if(!isFinite(v)||v<=0)return;if(!b||(low?v<b.v:v>b.v))b={g,v,nm:infName(g)};});return b;};
-    const bC=by(infCpv,true),bR=by(infRate),bD=by(b=>dwSum(b)>=10?dwAvg(b):NaN);
+    const bC=by(infCpv,true),bR=by(infRate),bD=(typeof INF_NOAVG!=='undefined'&&INF_NOAVG)?null:by(b=>dwSum(b)>=10?dwAvg(b):NaN);
     const dur=t=>{const m=/(\d+)\s*(?:분|m)/.exec(t),s=/(\d+)\s*(?:초|s)/.exec(t);return (m?+m[1]*60:0)+(s?+s[1]:0);};
     const txt=b=>b?[...b.childNodes].filter(n=>n.nodeType===3).map(n=>n.nodeValue.trim()).filter(Boolean).join(' '):'';
     /* ① 지도 — IWV 단가가 가장 낮은 매체의 원(이름표로 찾는다) */
@@ -611,7 +611,7 @@ const TU_INS={
     if(dw){const rs=[...dw.querySelectorAll('.dwrow')].map(r=>({r,nm:tuTx(r.querySelector('.dwl b')),t:txt(r.querySelector('.dwr b'))})).filter(x=>dur(x.t)>0);
       const b=rs.length?rs.reduce((a,x)=>dur(x.t)>dur(a.t)?x:a):null;
       h(b?b.r:dw,b?L(`체류 최장 ${b.t}`,`Longest stay ${b.t}`):L('매체별 체류','Time by media'),2);}
-    const rate=A?infRate(A):NaN,dwa=A?dwAvg(A):NaN,d30=A&&typeof dw30Rate==='function'?dw30Rate(A):NaN;
+    const rate=A?infRate(A):NaN,dwa=A&&!(typeof INF_NOAVG!=='undefined'&&INF_NOAVG)?dwAvg(A):NaN,d30=A&&typeof dw30Rate==='function'?dw30Rate(A):NaN;
     const head=[isFinite(rate)&&L(`유입률 ${E(pct(rate,2))}`,`Inflow rate ${E(pct(rate,2))}`),isFinite(dwa)&&L(`평균 체류 ${E(fmtDur(dwa))}`,`avg. time on site ${E(fmtDur(dwa))}`),
       isFinite(d30)&&L(`30초 이상 ${pct(d30,1)}`,`${pct(d30,1)} stay 30s+`)].filter(Boolean);
     /* 같은 매체가 여러 부분에서 1위면 한 번에 */

@@ -33,8 +33,13 @@ const INF_BANDS_WIDE=[
   {l:'10~30분',en:'10–30m',ks:['dw10_30m','dw15m','dw20m','dw30m']},
   {l:'30~60분',en:'30–60m',ks:['dw60m']},
   {l:'1~2시간',en:'1–2h',ks:['dw2h']}];
+/* v223 — 넓은 구간(1분 미만 · 1~5분 …)만 받은 캠페인은 평균 체류시간을 구간 가운데 값으로 어림할 수밖에 없어
+   정확하지 않다 → 평균 대신 '1분 이상 머문 비율'(데이터 그대로)을 보여 준다 */
+var INF_NOAVG=false;
+const infLong=b=>{const n=dwSum(b);if(!n)return NaN;const sh=(INF_BANDS[0]||{ks:[]}).ks.reduce((s,k)=>s+(+b[k]||0),0);return (n-sh)/n;};
 function infSetBands(){
   let wide=false;try{wide=FACTS.some(f=>DW_WIDE.some(k=>(+f[k]||0)>0));}catch(e){}
+  INF_NOAVG=wide;
   if(wide){let b=INF_BANDS_WIDE.slice();
     /* 맨 뒤 구간이 비어 있으면 뺀다 */
     while(b.length>4&&!FACTS.some(f=>b[b.length-1].ks.some(k=>(+f[k]||0)>0)))b.pop();
@@ -127,7 +132,7 @@ function renderInflow(){
       ${kp('IWV (All)',fmt(A.iwv),L(`전체 클릭 ${fmt(A.click)}`,`${fmt(A.click)} clicks in total`))}
       ${kp(L('유입률 (유입/클릭)','Inflow rate (inflow/clicks)'),pct(infRate(A)),L('캠페인 전체 클릭 기준','based on all campaign clicks'))}
       ${kp(L('유입당 단가','Cost per IWV'),won(Math.round(infCpv(A))||0),L(`전체 소진 ${won(Math.round(A.cost))}`,`total spend ${won(Math.round(A.cost))}`))}
-      ${kp(L('평균 체류시간','Avg. time on site'),fmtDur(dwAvg(A)),isFinite(dw30Rate(A))?L(`30초 이상 ${pct(dw30Rate(A),1)}`,`${pct(dw30Rate(A),1)} stay 30s+`):'')}
+      ${INF_NOAVG?kp(L('1분 이상 체류율','Stayed 1m+'),pct(infLong(A),1),L(`체류 방문 ${fmt(dwSum(A))}`,`${fmt(dwSum(A))} visits with time data`)):kp(L('평균 체류시간','Avg. time on site'),fmtDur(dwAvg(A)),isFinite(dw30Rate(A))?L(`30초 이상 ${pct(dw30Rate(A),1)}`,`${pct(dw30Rate(A),1)} stay 30s+`):'')}
     </div>
     <div class="infcell infflow"><div class="infh"><b>${L('유입 흐름','Traffic flow')}</b><span>${L('‹ › 로 노출 → 클릭 · 클릭 → 유입 단계도 넘겨 볼 수 있어요 · 매체 색 = 다음 단계로 넘어간 몫 · 회색 = 이탈 · 마우스를 올리면 잔존율','‹ › to step through impressions → clicks → inflow · media color = carried on · gray = dropped · hover for retention')}</span></div>
       <div id="infSankey"></div></div>
@@ -135,9 +140,9 @@ function renderInflow(){
       <div class="infcell infmapc"><div class="infh"><b>${L('유입 효율 지도','Inflow efficiency map')}</b><span>${ldOK?L('원 크기 = 유입','size = inflow'):L('위 = 유입률 높음 · 오른쪽 = 비용 효율 좋음 · 원 크기 = 유입','up = higher inflow rate · right = more cost-efficient · size = inflow')}</span>
           ${segOK?`<select class="ctl sm infmapseg" id="infMapSeg" title="${L('구분 하나만 골라 보기','Show one segment only')}"><option value="">${L('전체 (구분 없이)','All (no segment)')}</option>${segList.map(x=>`<option value="${esc(x)}"${INF.mapSeg===x?' selected':''}>${esc(infSegLab(x))}</option>`).join('')}</select>`:''}</div>
         <div class="infmap" id="infMap"></div></div>
-      ${ldOK?`<div class="infcell infldc"><div class="infh"><b>${L('체류시간 분포 · 랜딩 페이지별','Time on site · by landing page')}</b><span>${L('평균 체류시간 순','by average')}</span></div>
+      ${ldOK?`<div class="infcell infldc"><div class="infh"><b>${L('체류시간 분포 · 랜딩 페이지별','Time on site · by landing page')}</b><span>${INF_NOAVG?L('1분 이상 머문 비율 순','by share of 1m+'):L('평균 체류시간 순','by average')}</span></div>
         <div id="infLand"></div></div>`:''}
-      <div class="infcell infdwc"><div class="infh"><b>${ldOK?L('체류시간 분포 · ','Time on site · ')+infDimLab(dim):L('체류시간 분포','Time on site')}</b><span>${ldOK?L('평균 체류시간 순','by average'):L('방문을 머문 시간 구간으로 나눈 비율 · 평균 체류시간 순','Share of visits by time spent · sorted by average')}</span></div>
+      <div class="infcell infdwc"><div class="infh"><b>${ldOK?L('체류시간 분포 · ','Time on site · ')+infDimLab(dim):L('체류시간 분포','Time on site')}</b><span>${INF_NOAVG?(ldOK?L('1분 이상 머문 비율 순','by share of 1m+'):L('방문을 머문 시간 구간으로 나눈 비율 · 1분 이상 머문 비율 순','Share of visits by time spent · sorted by share of 1m+')):ldOK?L('평균 체류시간 순','by average'):L('방문을 머문 시간 구간으로 나눈 비율 · 평균 체류시간 순','Share of visits by time spent · sorted by average')}</span></div>
         <div id="infDwell"></div></div>
     </div>
     <div class="infcell"><div class="infh"><b>${L('유입 효율 상세분석','Inflow efficiency details')}</b><span>${L('머리글을 누르면 설명 · 정렬','click a header for its description · sorting')}</span>
@@ -524,7 +529,7 @@ function infMap(host,rows0,T,hH){
       +`<div class="r"><span class="l">${L('유입률 (유입/클릭)','Inflow rate')}</span><b>${pct(infRate(g.b))}</b></div>`
       +`<div class="r"><span class="l">${L('유입당 단가','Cost per IWV')}</span><b>${won(Math.round(infCpv(g.b)))}</b></div>`
       +`<div class="r"><span class="l">IWV (All)</span><b>${fmt(g.b.iwv)}</b></div>`
-      +`<div class="r"><span class="l">${L('평균 체류시간','Avg. time')}</span><b>${fmtDur(dwAvg(g.b))}</b></div>`));
+      +(INF_NOAVG?(isFinite(infLong(g.b))?`<div class="r"><span class="l">${L('1분 이상 체류율','Stayed 1m+')}</span><b>${pct(infLong(g.b),1)}</b></div>`:''):`<div class="r"><span class="l">${L('평균 체류시간','Avg. time')}</span><b>${fmtDur(dwAvg(g.b))}</b></div>`)));
     n.addEventListener('mouseleave',hideTip);});
 }
 
@@ -533,14 +538,15 @@ function infDwell(host,rows0){
   if(!host)return;
   /* 구분으로 나눴으면 구분 순서대로 묶고 그 안에서 평균 체류시간 순 */
   const sg=rows0.some(g=>g.seg!=null),rk=infSegRank();
-  const rows=rows0.filter(g=>dwSum(g.b)>0).sort((a,b)=>(sg?rk(a.seg)-rk(b.seg):0)||(dwAvg(b.b)||0)-(dwAvg(a.b)||0));
+  const sk=b=>(INF_NOAVG?infLong(b):dwAvg(b))||0;
+  const rows=rows0.filter(g=>dwSum(g.b)>0).sort((a,b)=>(sg?rk(a.seg)-rk(b.seg):0)||sk(b.b)-sk(a.b));
   if(!rows.length){host.innerHTML=`<div class="hint infempty">${L('체류시간 구간 데이터가 없습니다.','No time-on-site data.')}</div>`;return;}
   const rowHTML=(g,i)=>{const n=dwSum(g.b);
       const segs=INF_BANDS.map((x,bi)=>({bi,v:x.ks.reduce((s,k)=>s+(+g.b[k]||0),0)})).filter(s=>s.v>0);
       return `<div class="dwrow" data-i="${i}">
         <div class="dwl"><b title="${esc(infName(g))}">${esc(g.lab)}</b>${g.sub?`<span>${esc(g.sub)}</span>`:''}</div>
         <div class="dwbar">${segs.map(s=>`<i style="flex:${s.v} 1 0;--op:${INF_BAND_OP[s.bi]}"${s.bi>=2?` class="dk${s.bi>=3?' hi':''}"`:''} data-b="${s.bi}" data-v="${s.v}"><em>${pct(s.v/n,0)}</em></i>`).join('')}</div>
-        <div class="dwr"><b class="mono"><i class="avgk">${L('평균','avg')}</i>${fmtDur(dwAvg(g.b))}</b><span>${L(`방문 ${fmt(n)}`,`${fmt(n)} visits`)}</span></div></div>`;};
+        <div class="dwr"><b class="mono">${INF_NOAVG?`<i class="avgk">${L('1분+','1m+')}</i>${pct(infLong(g.b),1)}`:`<i class="avgk">${L('평균','avg')}</i>${fmtDur(dwAvg(g.b))}`}</b><span>${L(`방문 ${fmt(n)}`,`${fmt(n)} visits`)}</span></div></div>`;};
   /* 구분으로 나눴으면 유입 흐름처럼 — 왼쪽에 구분 이름 + 그 구분의 매체들을 감싸는 괄호 (v103) */
   if(sg){const grp=[];rows.forEach((g,i)=>{const l=grp[grp.length-1];if(l&&l.s===g.seg)l.idx.push(i);else grp.push({s:g.seg,idx:[i]});});
     host.innerHTML=`<div class="infdw sg">${grp.map(x=>`<div class="dwgrp"><div class="dwsegc"><b>${esc(infSegLab(x.s))}</b></div>
@@ -574,7 +580,8 @@ function infLandDwell(host,rows0){
     const etc=rows.filter(g=>!keep.has(g.key)).flatMap(g=>g.fs);
     rows=rows.filter(g=>keep.has(g.key)).concat([{key:'__etc',lab:L('그 외','Others'),fs:etc,b:aggFacts(etc)}]);}
   const last=g=>g.key===LAND_NONE||g.key==='__etc'?1:0;
-  rows.sort((a,b)=>last(a)-last(b)||(dwAvg(b.b)||0)-(dwAvg(a.b)||0));
+  const sk=b=>(INF_NOAVG?infLong(b):dwAvg(b))||0;
+  rows.sort((a,b)=>last(a)-last(b)||sk(b.b)-sk(a.b));
   if(!rows.length){host.innerHTML=`<div class="hint infempty">${L('체류시간 구간 데이터가 없습니다.','No time-on-site data.')}</div>`;return;}
   /* 기둥이 많으면(5개 이상) 글자를 줄이고 방문 수는 숫자만 */
   const many=rows.length>4;
@@ -584,7 +591,7 @@ function infLandDwell(host,rows0){
       <div class="ldname"><b title="${esc(g.lab)}">${esc(g.lab)}</b></div>
       <div class="ldbar">${segs.map(s=>{const p=s.v/n;
         return `<i style="flex:${s.v} 1 0;--op:${INF_BAND_OP[s.bi]}"${s.bi>=2?` class="dk${s.bi>=3?' hi':''}"`:''} data-b="${s.bi}" data-v="${s.v}">${p>=.09?`<em>${pct(p,0)}</em>`:''}</i>`;}).join('')}</div>
-      <div class="ldavg"><i class="avgk">${L('평균 체류','avg time')}</i><b class="mono">${many?esc(fmtDur(dwAvg(g.b))).replace(/ /g,'<br>'):esc(fmtDur(dwAvg(g.b)))}</b><span>${many?fmt(n):L(`방문 ${fmt(n)}`,`${fmt(n)} visits`)}</span></div></div>`;};
+      <div class="ldavg">${INF_NOAVG?`<i class="avgk">${L('1분 이상','1m+')}</i><b class="mono">${pct(infLong(g.b),1)}</b>`:`<i class="avgk">${L('평균 체류','avg time')}</i><b class="mono">${many?esc(fmtDur(dwAvg(g.b))).replace(/ /g,'<br>'):esc(fmtDur(dwAvg(g.b)))}</b>`}<span>${many?fmt(n):L(`방문 ${fmt(n)}`,`${fmt(n)} visits`)}</span></div></div>`;};
   /* 아래 범례 (v129) — 기둥 위(짧게 머문 방문) → 아래(오래 머문 방문) 순서 그대로 */
   host.innerHTML=`<div class="infld${many?' many':''}"><div class="ldcols">${rows.map(col).join('')}</div></div>`
     +infBandLegend();
@@ -592,7 +599,7 @@ function infLandDwell(host,rows0){
     seg.addEventListener('mousemove',e=>showTip(e.clientX,e.clientY,`<div class="t">${esc(g.lab)} · ${L(b.l,b.en)}</div>`
       +`<div class="r"><span class="l">${L('방문','Visits')}</span><b>${fmt(v)}</b></div>`
       +`<div class="r"><span class="l">${L('비율','Share')}</span><b>${pct(v/dwSum(g.b),1)}</b></div>`
-      +`<div class="r"><span class="l">${L('평균 체류시간','Avg. time')}</span><b>${fmtDur(dwAvg(g.b))}</b></div>`
+      +(INF_NOAVG?'':`<div class="r"><span class="l">${L('평균 체류시간','Avg. time')}</span><b>${fmtDur(dwAvg(g.b))}</b></div>`)
       +(isFinite(dw30Rate(g.b))?`<div class="r"><span class="l">${L('30초 이상 체류율','Stayed 30s+')}</span><b>${pct(dw30Rate(g.b),1)}</b></div>`:'')));
     seg.addEventListener('mouseleave',hideTip);});
 }
