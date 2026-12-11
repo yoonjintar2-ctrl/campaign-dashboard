@@ -1161,8 +1161,13 @@ function buildFilters(){
     const rb=$(p+'Reset');
     if(rb)rb.onclick=()=>{FILTER_TOUCHED=false;DOC_RANGE=null;resetDateFilter0(true);
       buildFilters();renderAll();try{markDirty();saveLocal();}catch(e){}};};
-  $('perfFilters').innerHTML=rangeSel('p')
+  const ms=(typeof campModels==='function')?campModels():[];
+  const mSeg=ms.length>=2?`<span class="mdlseg" role="group" aria-label="${L('모델','Model')}"><span class="lbl">${L('모델','Model')}</span>`
+    +['all'].concat(ms).map(m=>`<button type="button" data-m="${esc(m)}" class="${MODEL.sel===m?'on':''}">${m==='all'?L('전체','All'):esc(m)}</button>`).join('')
+    +`</span>${MODEL.sel!=='all'?`<span class="hint mdlnote">${L(`${esc(MODEL.sel)} 소재 실적만 · 목표·예산은 라인별 ${esc(MODEL.sel)} 소진비용 비중으로 나눈 값`,`${esc(MODEL.sel)} creatives only · goals & budget split by its spend share per line`)}</span>`:''}`:'';
+  $('perfFilters').innerHTML=rangeSel('p')+mSeg
     +'<div class="spacer"></div><span class="hint" id="perfUpdated"></span>';
+  $('perfFilters').querySelectorAll('.mdlseg button').forEach(b=>b.onclick=()=>setModel(b.dataset.m));
   wire('p');
   /* 일자별 상세 효율도 같은 규칙 — 기간만 */
   $('rawFilters').innerHTML=rangeSel('r');

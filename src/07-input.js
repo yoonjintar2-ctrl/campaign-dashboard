@@ -781,7 +781,33 @@ document.addEventListener('keydown',e=>{
    · 소진비용은 Gross 로 적으므로 그 라인의 수수료로 Net 을 역산해 담는다
      (이걸 안 해서 금액이 대시보드 어디에도 안 잡혔다)
    · 시트에 나오는 (라인 × 날짜) 칸만 덮어쓴다 — 적지 않은 날의 값은 건드리지 않는다 */
+/* ===== 모델 토글 (v221) =====
+   한 라인 안에 여러 모델 소재(i5 A안 · iX A안 …)를 섞어 집행한 캠페인용.
+   캠페인 설정 CAMPAIGN.models(예: ['i5','iX'])가 있으면 조회 기간 옆에 [전체 | i5 | iX] 토글이 생긴다.
+   모델을 고르면 소재 이름이 그 모델로 시작하는 행만 실적으로 담는다(소재가 없는 행 = 모델 공통은 빠진다).
+   목표 · 예산은 라인마다 '그 모델이 쓴 소진비용 비중'만큼 나눠 보여 준다 — 저장할 때는 원래 값으로 되돌린다 */
+const MODEL={sel:'all'};
+const campModels=()=>{const m=(typeof CAMPAIGN!=='undefined'&&Array.isArray(CAMPAIGN.models))?CAMPAIGN.models:[];
+  return m.map(x=>String(x||'').trim()).filter(Boolean);};
+const rowModel=r=>{const n=String(r.creative==null?'':r.creative).trim();
+  return campModels().find(m=>n===m||n.startsWith(m+' ')||n.startsWith(m+'_'))||'';};
+function modelRestore(){LINES.forEach(l=>{if(l.__mo){l.gross=l.__mo.gross;l.e=l.__mo.e;delete l.__mo;}});}
+function modelScale(){
+  modelRestore();
+  if(MODEL.sel==='all'||!campModels().includes(MODEL.sel)){MODEL.sel='all';return;}
+  const all=new Map(),sel=new Map();
+  SHEET.forEach(r=>{const l=rowLine(r);if(!l)return;const c=+r.cost||0;
+    all.set(l.id,(all.get(l.id)||0)+c);if(rowModel(r)===MODEL.sel)sel.set(l.id,(sel.get(l.id)||0)+c);});
+  LINES.forEach(l=>{const a=all.get(l.id)||0;if(!a)return;const s=(sel.get(l.id)||0)/a;
+    l.__mo={gross:l.gross,e:l.e};
+    l.gross=(+l.gross||0)*s;
+    const e={};Object.keys(l.e||{}).forEach(k=>{const v=l.e[k];e[k]=(typeof v==='number')?v*s:v;});l.e=e;});}
+function setModel(v){
+  MODEL.sel=v||'all';document.body.classList.toggle('mdl-on',MODEL.sel!=='all');
+  applySheet();try{buildFacts();}catch(e){}
+  try{renderEverything();}catch(e){}}
 function applySheet(){
+  modelScale();
   const bucket=new Map();
   /* 라인 × 날짜 × 소재 — 소재별 실적을 적힌 그대로 담아 둔다 (v55) */
   const cbucket=new Map();
@@ -804,7 +830,9 @@ function applySheet(){
     /* Gross 소진비용 → Net */
     if(m==='net'&&!x&&r.cost)x=(+r.cost||0)*(1-fee);
     if(x)v[m]+=x*w;});};
+  const mSel=MODEL.sel!=='all'?MODEL.sel:'';
   SHEET.forEach(r=>{
+    if(mSel&&rowModel(r)!==mSel)return;
     const l=rowLine(r);if(!l)return;
     const i=dIdx(r.date);if(!(i>=0&&i<TOTAL_DAYS))return;
     const fee=feeOf(l);

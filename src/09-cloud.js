@@ -69,6 +69,11 @@ function histDoc(doc){
    캠페인 설정·소재·이슈·화면 구성은 JSON 문서 한 덩어리(campaigns.doc),
    일별 실적만 별도 정규화 테이블(daily_stats)에 넣는다. */
 function serializeDoc(){
+  /* v221 — 모델 토글을 켠 채 저장해도 목표 · 예산 · 실적은 '전체' 기준으로 담는다 */
+  if(typeof MODEL!=='undefined'&&MODEL.sel!=='all'){const keep=MODEL.sel;MODEL.sel='all';
+    try{applySheet();return serializeDoc0();}finally{MODEL.sel=keep;applySheet();}}
+  return serializeDoc0();}
+function serializeDoc0(){
   /* v219 — 이미지·영상은 소재 이름당 한 번만 담는다.
      같은 이름의 소재가 매체·라인마다 수십 개라(테슬라어택 197개) 레코드마다 이미지를 담으면 문서가 10MB를 넘었다.
      소재 레코드에서는 빼고 자료함(crAssets)에 이름당 1개만 담는다 — 열 때 crAssetRelink 가 이름으로 다시 붙인다 */
@@ -83,6 +88,8 @@ function serializeDoc(){
   return {
     v:1,
     campaign:{name:CAMPAIGN.name,advertiser:CAMPAIGN.advertiser,today:CAMPAIGN.today,
+      /* 모델 토글 (v221) */
+      models:(Array.isArray(CAMPAIGN.models)&&CAMPAIGN.models.length)?CAMPAIGN.models.slice():undefined,
       advLogo:CAMPAIGN.advLogo||'',theme:(typeof THEME!=='undefined'?THEME:''),
       /* 배경 로고 — 'none'(앰비언트) · 'adv'(광고주) · 'agency'(대행사). 캠페인마다 따로 */
       bgMode:(typeof bgModeNow==='function'?bgModeNow():'adv'),
@@ -108,7 +115,7 @@ function serializeDoc(){
     ...(typeof RPT_DOC!=='undefined'&&RPT_DOC?{report:RPT_DOC}:{}),
     /* daily · cdaily · cdet 은 입력 시트에서 매번 다시 만들어지는 값이라 담지 않는다
        (특히 cdaily 는 소재 × 날짜 × 지표라 그대로 담으면 문서가 몇 배로 커진다) */
-    lines:LINES.map(l=>{const o={...l};delete o.daily;delete o.cdaily;delete o.cdet;delete o.lsplit;delete o.ldays;delete o.landDom;return o;}),
+    lines:LINES.map(l=>{const o={...l};delete o.__mo;delete o.daily;delete o.cdaily;delete o.cdet;delete o.lsplit;delete o.ldays;delete o.landDom;return o;}),
     creatives:CREATIVES.map(stripCr),
     /* 소재 자료함 — 예상 효율을 지웠다 다시 넣어도 이미지가 살아 있게 (이름이 열쇠) */
     crAssets:crAs,
@@ -206,6 +213,8 @@ function applyDoc(d,keepToday){
   try{if(typeof rptMenuPaint==='function')rptMenuPaint();}catch(e){}
   CAMPAIGN.today=keepToday&&d.campaign?.today?d.campaign.today:todaySeoul();   /* 서울 날짜 (v78) */
   CAMPAIGN.advLogo=d.campaign?.advLogo||'';
+  CAMPAIGN.models=Array.isArray(d.campaign?.models)?d.campaign.models.slice():[];
+  try{MODEL.sel='all';document.body.classList.remove('mdl-on');}catch(e){}
   CAMPAIGN.bgMode=d.campaign?.bgMode||(d.campaign?.bgLogo===false?'none':'adv');
   /* 배경 움직임 (v56) — 없던 저장본은 지금까지의 동작(흘러다니기)으로 본다 */
   CAMPAIGN.bgMotion=d.campaign?.bgMotion==='still'?'still':'float';
