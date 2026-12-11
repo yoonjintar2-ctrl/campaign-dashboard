@@ -24,7 +24,23 @@ const INF_BANDS_BASE=[
   {l:'3~10분',en:'3–10m',ks:['dw5m','dw10m']},
   {l:'10~30분',en:'10–30m',ks:['dw15m','dw20m','dw30m']}];
 let INF_BANDS=INF_BANDS_BASE.slice(),INF_BAND_OP=[.16,.34,.55,.76,.96];
+/* v220 — 넓은 구간(1분 미만 · 1~5분 · 5~10분 · 10~30분 · 30~60분 · 1~2시간)을 쓰는 캠페인은 그 구간 그대로 보여 준다.
+   좁은 구간 값이 섞여 있으면 겹치는 넓은 구간에 같이 더한다 */
+const INF_BANDS_WIDE=[
+  {l:'1분 미만',en:'<1m',ks:['dw1m','dw15','dw30','dw60']},
+  {l:'1~5분',en:'1–5m',ks:['dw1_5m','dw3m','dw5m']},
+  {l:'5~10분',en:'5–10m',ks:['dw10m']},
+  {l:'10~30분',en:'10–30m',ks:['dw10_30m','dw15m','dw20m','dw30m']},
+  {l:'30~60분',en:'30–60m',ks:['dw60m']},
+  {l:'1~2시간',en:'1–2h',ks:['dw2h']}];
 function infSetBands(){
+  let wide=false;try{wide=FACTS.some(f=>DW_WIDE.some(k=>(+f[k]||0)>0));}catch(e){}
+  if(wide){let b=INF_BANDS_WIDE.slice();
+    /* 맨 뒤 구간이 비어 있으면 뺀다 */
+    while(b.length>4&&!FACTS.some(f=>b[b.length-1].ks.some(k=>(+f[k]||0)>0)))b.pop();
+    let has30=false;try{has30=FACTS.some(f=>(+f.dw30p||0)>0);}catch(e){}
+    if(has30)b=b.concat([{l:'30분 이상',en:'30m+',ks:['dw30p']}]);
+    INF_BANDS=b;const n=b.length;INF_BAND_OP=b.map((_,i)=>+(0.14+0.82*i/Math.max(n-1,1)).toFixed(2));return;}
   let has30=false;try{has30=FACTS.some(f=>(+f.dw30p||0)>0);}catch(e){}
   INF_BANDS=has30?INF_BANDS_BASE.concat([{l:'30분 이상',en:'30m+',ks:['dw30p']}]):INF_BANDS_BASE.slice();
   INF_BAND_OP=has30?[.14,.28,.44,.6,.78,.96]:[.16,.34,.55,.76,.96];}

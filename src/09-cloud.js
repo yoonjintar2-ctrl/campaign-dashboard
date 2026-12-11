@@ -69,8 +69,17 @@ function histDoc(doc){
    캠페인 설정·소재·이슈·화면 구성은 JSON 문서 한 덩어리(campaigns.doc),
    일별 실적만 별도 정규화 테이블(daily_stats)에 넣는다. */
 function serializeDoc(){
+  /* v219 — 이미지·영상은 소재 이름당 한 번만 담는다.
+     같은 이름의 소재가 매체·라인마다 수십 개라(테슬라어택 197개) 레코드마다 이미지를 담으면 문서가 10MB를 넘었다.
+     소재 레코드에서는 빼고 자료함(crAssets)에 이름당 1개만 담는다 — 열 때 crAssetRelink 가 이름으로 다시 붙인다 */
+  const AS=(typeof CR_ASSETS!=='undefined'&&CR_ASSETS)||{};
   const stripCr=c=>{const o={...c};delete o.daily;
-    AMET.concat(['cost']).forEach(m=>delete o['t_'+m]);return o;};
+    AMET.concat(['cost']).forEach(m=>delete o['t_'+m]);
+    const a=AS[o.name];
+    if(a){if(o.img&&a.img===o.img)delete o.img;if(o.clip&&a.clip===o.clip)delete o.clip;}
+    return o;};
+  const crAs=(typeof crAssetsForSave==='function'?crAssetsForSave():{});
+  Object.keys(AS).forEach(n=>{const a=AS[n];if(a&&(a.img||a.clip)&&!crAs[n])crAs[n]=a;});
   return {
     v:1,
     campaign:{name:CAMPAIGN.name,advertiser:CAMPAIGN.advertiser,today:CAMPAIGN.today,
@@ -102,7 +111,7 @@ function serializeDoc(){
     lines:LINES.map(l=>{const o={...l};delete o.daily;delete o.cdaily;delete o.cdet;delete o.lsplit;delete o.ldays;delete o.landDom;return o;}),
     creatives:CREATIVES.map(stripCr),
     /* 소재 자료함 — 예상 효율을 지웠다 다시 넣어도 이미지가 살아 있게 (이름이 열쇠) */
-    crAssets:(typeof crAssetsForSave==='function'?crAssetsForSave():{}),
+    crAssets:crAs,
     /* __sig 는 저장 상태 표시용 임시 값이라 문서에는 담지 않는다 (v58) */
     issues:ISSUES.map(x=>{const o={...x};delete o.__sig;return o;}),
     holidays:HOLIDAYS,bidTypes:BID_TYPES,verdictBand:VERDICT_BAND,

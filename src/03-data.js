@@ -227,13 +227,20 @@ const AMET=['imp','click','view','eng','conv','lead','install','like','share',
   'v25','v50','v75','v100','v3','v15','v30','rev','net',
   /* 유입 · 체류시간 (v92 — 사이트 분석 도구 Adobe Analytics 등에서 받는 값) */
   'iwv','iwv_mh','iwv_mp','iwv_tda',
-  'dw15','dw30','dw60','dw3m','dw5m','dw10m','dw15m','dw20m','dw30m','dw30p'];
+  'dw15','dw30','dw60','dw3m','dw5m','dw10m','dw15m','dw20m','dw30m','dw30p',
+  /* v220 — 넓은 구간(Adobe 1분 미만 · 1~5분 · 10~30분 · 30~60분 · 1~2시간). 5~10분은 dw10m 을 같이 쓴다 */
+  'dw1m','dw1_5m','dw10_30m','dw60m','dw2h'];
 /* 체류시간 구간 — 열쇠 · 구간 중앙값(초). 평균 체류시간은 구간 중앙값으로 어림한다 */
-const DW_KEYS=['dw15','dw30','dw60','dw3m','dw5m','dw10m','dw15m','dw20m','dw30m','dw30p'];
-const DW_MID={dw15:7.5,dw30:22,dw60:45,dw3m:120,dw5m:240,dw10m:450,dw15m:750,dw20m:1050,dw30m:1500,dw30p:2100};
+const DW_KEYS=['dw15','dw30','dw60','dw3m','dw5m','dw10m','dw15m','dw20m','dw30m','dw30p','dw1m','dw1_5m','dw10_30m','dw60m','dw2h'];
+const DW_MID={dw15:7.5,dw30:22,dw60:45,dw3m:120,dw5m:240,dw10m:450,dw15m:750,dw20m:1050,dw30m:1500,dw30p:2100,
+  dw1m:30,dw1_5m:180,dw10_30m:1200,dw60m:2700,dw2h:5400};
+/* 넓은 구간을 쓰는 캠페인인가 (1분 미만 · 1~5분 …) */
+const DW_WIDE=['dw1m','dw1_5m','dw10_30m','dw60m','dw2h'];
 const dwSum=d=>DW_KEYS.reduce((s,k)=>s+(+d[k]||0),0);
 const dwAvg=d=>{const n=dwSum(d);return n?DW_KEYS.reduce((s,k)=>s+(+d[k]||0)*DW_MID[k],0)/n:NaN;};
-const dw30Rate=d=>{const n=dwSum(d);return n?DW_KEYS.slice(2).reduce((s,k)=>s+(+d[k]||0),0)/n:NaN;};
+/* 30초 이상 체류율 — '1분 미만' 구간이 있으면 30초를 가를 수 없어 계산하지 않는다 (v220) */
+const dw30Rate=d=>{const n=dwSum(d);if(!n||(+d.dw1m||0)>0)return NaN;
+  return DW_KEYS.filter(k=>k!=='dw15'&&k!=='dw30').reduce((s,k)=>s+(+d[k]||0),0)/n;};
 /* 초 → "48초" · "1분 05초" */
 function fmtDur(v){
   if(!isFinite(v))return '–';
@@ -541,6 +548,12 @@ const FIELDS=[
   ['dw20m','체류 15~20분','time 15–20m','체류시간','in',0,0,0,1],
   ['dw30m','체류 20~30분','time 20–30m','체류시간','in',0,0,0,1],
   ['dw30p','체류 30분 이상','time 30m+','체류시간','in',0,0,0,1],
+  /* v220 — 넓은 구간 */
+  ['dw1m','체류 1분 미만','time <1m','체류시간','in',0,0,0,1],
+  ['dw1_5m','체류 1~5분','time 1–5m','체류시간','in',0,0,0,1],
+  ['dw10_30m','체류 10~30분','time 10–30m','체류시간','in',0,0,0,1],
+  ['dw60m','체류 30~60분','time 30–60m','체류시간','in',0,0,0,1],
+  ['dw2h','체류 1~2시간','time 1–2h','체류시간','in',0,0,0,1],
   ['dwv','체류 방문수','visits (time on site)','체류시간','calc',0,0,0,1],
   ['dwavg','평균 체류시간','avg. time on site','체류시간','calc',0,0,0,1],
   ['dw30r','30초 이상 체류율','30s+ rate','체류시간','calc',0,0,0,1],

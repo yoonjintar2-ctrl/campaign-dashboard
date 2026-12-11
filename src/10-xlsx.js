@@ -376,6 +376,11 @@ const HDR_ALIAS={
     dw20m:['체류시간 : 15 to 20 minutes','time on site : 15 to 20 minutes','time spent per visit : 15 to 20 minutes','15~20분'],
     dw30m:['체류시간 : 20 to 30 minutes','time on site : 20 to 30 minutes','time spent per visit : 20 to 30 minutes','20~30분'],
     dw30p:['체류시간 : more than 30 minutes','time on site : more than 30 minutes','time spent per visit : more than 30 minutes','30분 이상'],
+    dw1m:['체류시간 : less than 1 minute','time on site : less than 1 minute','time spent per visit : less than 1 minute','less than 1 minute','1분 미만'],
+    dw1_5m:['체류시간 : 1 to 5 minutes','time on site : 1 to 5 minutes','time spent per visit : 1 to 5 minutes','1 to 5 minutes','1~5분'],
+    dw10_30m:['체류시간 : 10 to 30 minutes','time on site : 10 to 30 minutes','time spent per visit : 10 to 30 minutes','10 to 30 minutes','10~30분'],
+    dw60m:['체류시간 : 30 to 60 minutes','time on site : 30 to 60 minutes','time spent per visit : 30 to 60 minutes','30 to 60 minutes','30~60분'],
+    dw2h:['체류시간 : 1 to 2 hours','time on site : 1 to 2 hours','time spent per visit : 1 to 2 hours','1 to 2 hours','1~2시간'],
     cost:['소진비용','소진 비용','소진금액','소진 금액','비용','광고비','지출','지출 금액','집행 금액','집행금액',
       'cost','spend','amount spent']}};
 /* 머리글 → 항목 열쇠 사전. 지금 열 이름(사용자가 바꾼 이름 포함) > 기본 이름 > 별칭 순으로 채운다 */
