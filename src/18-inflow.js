@@ -648,8 +648,13 @@ function infTable(){
     if(cfg.rows.map(r=>r.k).join('|')!==want.map(r=>r.k).join('|')){cfg.rows=want.map(r=>({...r}));cfg.order=null;}}
   /* 유입 발생 매체만 (v104, 기본 켬) — 끄면 유입 데이터가 없는 매체(라인)까지 모두 */
   const only=!cfg.allMedia;
+  /* v226 — '유입 발생 매체만' 이면 행(매체 × 랜딩 …) 단위로도 유입이 생긴 행만 — 유입 없는 랜딩 행은 만들지 않는다 */
+  const onlyFacts=()=>{const fs=factFilter().filter(f=>INF_OK.has(f.lid));
+    const dims=(cfg.rows.length?cfg.rows:[{k:'media'}]).map(r=>r.k),key=f=>dims.map(d=>f[d]).join('\u0001');
+    const has=new Set();fs.forEach(f=>{if((+f.iwv||0)>0||dwSum(f)>0)has.add(key(f));});
+    return fs.filter(f=>has.has(key(f)));};
   const draw=()=>buildPivot(tbl,cfg,SUM_DEF,SUM_CELL,draw,{
-    facts:only?factFilter().filter(f=>INF_OK.has(f.lid)):factFilter(),lines:only?areaLines().filter(l=>INF_OK.has(l.id)):areaLines(),fill:true});
+    facts:only?onlyFacts():factFilter(),lines:only?areaLines().filter(l=>INF_OK.has(l.id)):areaLines(),fill:true});
   draw();
   try{enableHPager(tbl.closest('.infcell'),tbl.parentNode);}catch(e){}
   /* '순서' 단추 — 맨 앞 기준이 둘 이상 나뉠 때만, 이름은 그 기준으로(구분 순서 · 매체 순서 …) */
