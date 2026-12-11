@@ -804,8 +804,12 @@ function modelScale(){
     const e={};Object.keys(l.e||{}).forEach(k=>{const v=l.e[k];e[k]=(typeof v==='number')?v*s:v;});l.e=e;});}
 function setModel(v){
   MODEL.sel=v||'all';document.body.classList.toggle('mdl-on',MODEL.sel!=='all');
-  applySheet();try{buildFacts();}catch(e){}
-  try{renderEverything();}catch(e){}}
+  /* 큰 캠페인은 다시 그리는 데 몇 초 걸림 — 버튼부터 바로 바꾸고 '계산 중' 표시 후 그린다 (v222) */
+  document.querySelectorAll('.mdlseg button').forEach(b=>b.classList.toggle('on',b.dataset.m===MODEL.sel));
+  document.body.classList.add('mdl-busy');
+  setTimeout(()=>{try{applySheet();}catch(e){console.error(e);} /* applySheet 안에서 buildFacts 까지 함 */
+    try{renderEverything();}catch(e){console.error(e);}
+    document.body.classList.remove('mdl-busy');},30);}
 function applySheet(){
   modelScale();
   const bucket=new Map();
