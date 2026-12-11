@@ -229,7 +229,7 @@ function infFlowLayout(M,v,W,HM){
   const out={nodes:[],links:[],labs:''};
   const narrow=W<520;
   /* 왼쪽 이름표 자리 — 구분으로 나누면 맨 왼쪽에 구분 이름 칸(SW)을 더 둔다 */
-  const SW=M.useSeg?(narrow?66:84):0;
+  const SW=M.useSeg?(narrow?72:104):0; /* v225 — RETARGETING 같은 긴 구분명이 잘리지 않게 */
   const LW=SW+Math.round(Math.min(150,Math.max(92,W*.2))),RW=Math.round(Math.min(150,Math.max(100,W*.21)));
   const clipN=narrow?10:15;
   const pf=x=>pct(x,x<.01?2:1);
